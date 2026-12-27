@@ -23,9 +23,14 @@ pub struct Material {
 
 #[derive(new)]
 pub struct ShaderContext {
-    light_pos: Vec3,
-    light_dir: Vec3,
-    light_color: sdl3::pixels::Color
+    lights: Vec<Light>
+}
+
+#[derive(Clone, Copy)]
+pub struct Light {
+    pub position: Vec3,
+    pub direction: Vec3,
+    pub color: sdl3::pixels::Color
 }
 
 pub struct Surface<'a> {
@@ -41,17 +46,23 @@ pub struct Surface<'a> {
 impl Material {
     pub const DEFAULT: Self = Self { base_color: Vec4::new(0.5, 0.5, 0.5, 1.0) };
     fn frag(&self, u: f32, v: f32, geo_data: &VertexData, ctx: &ShaderContext) -> sdl3::pixels::Color {
+        let mut light_contribution = Vec3::ZERO;
+        for light in &ctx.lights {
+            let light_match: f32 = (-geo_data.normal.dot(light.direction)).clamp(0.0, 1.0);
+            let light_clr = Vec3::new(light.color.r as f32 / 255., light.color.g as f32 / 255., light.color.b as f32 / 255.);
+            light_contribution += light_match * light_clr;
+        }
 
-        let clr = self.base_color;/*Vec4::new(
+        let clr = self.base_color; /*Vec4::new(
             u, // RED
             v, // GREEN
             geo_data.normal.z, // BLUE
             1.); // ALPHA*/
         sdl3::pixels::Color {
-            r: (clr.x * 255.) as u8,
-            g: (clr.y * 255.) as u8,
-            b: (clr.z * 255.) as u8,
-            a: (clr.w * 255.) as u8
+            r: ((clr.x * 255. * light_contribution.x) as u8).clamp(0, 255),
+            g: ((clr.y * 255. * light_contribution.y) as u8).clamp(0, 255),
+            b: ((clr.z * 255. * light_contribution.z) as u8).clamp(0, 255),
+            a: ((clr.w * 255.) as u8).clamp(0, 255)
         }
     }
 }

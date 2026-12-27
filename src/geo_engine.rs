@@ -77,11 +77,19 @@ pub struct TransformComponent {
 /* Implementations */
 
 impl MaterialLibrary {
-    pub fn new() -> Self {
-        Self {
-            materials: Vec::new(),
+    // Instantiate a new library with some materials. `names` must
+    // have the same length as `materials`, and should correspond
+    // in order.
+    pub fn new(materials: Vec<Material>, names: Vec<&str>) -> Self {
+        let mut newlib = Self {
             name_to_idx: HashMap::new(),
+            materials: materials
+        };
+        for i in 0..names.len() {
+            newlib.name_to_idx.insert(names[i].to_string(), i);
         }
+
+        newlib
     }
 
     pub fn get_or_add(&mut self, name: &str, material: Material) -> usize {
@@ -95,6 +103,15 @@ impl MaterialLibrary {
         }
     }
 }
+impl Default for MaterialLibrary {
+    fn default() -> Self {
+        Self {
+            materials: Vec::new(),
+            name_to_idx: HashMap::new(),
+        }
+    }
+}
+
 
 impl Plane {
     // Intersects a line segment with the plane, returning the intersection point if there is one
